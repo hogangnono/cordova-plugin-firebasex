@@ -405,6 +405,11 @@ export interface FirebasePlugin {
         success: () => void,
         error: (err: string) => void
     ): void
+    /** 콘솔 변경을 실시간으로 받는다. 업데이트된 키 배열을 전달하며 activate 하지 않는다. */
+    addOnConfigUpdateListener(
+        success: (updatedKeys: string[]) => void,
+        error: (err: string) => void
+    ): void
     getValue(
         key: string,
         success: (value: string) => void,
