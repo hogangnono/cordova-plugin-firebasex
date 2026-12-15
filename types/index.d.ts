@@ -405,6 +405,12 @@ export interface FirebasePlugin {
         success: () => void,
         error: (err: string) => void
     ): void
+    /** 맞춤 신호를 설정한다. 값은 문자열 또는 숫자이고 null 이면 해당 신호를 제거한다. */
+    setCustomSignals(
+        signals: { [key: string]: string | number | null },
+        success: () => void,
+        error: (err: string) => void
+    ): void
     /** 콘솔 변경을 실시간으로 받는다. 업데이트된 키 배열을 전달하며 activate 하지 않는다. */
     addOnConfigUpdateListener(
         success: (updatedKeys: string[]) => void,

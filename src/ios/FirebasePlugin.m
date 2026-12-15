@@ -2020,6 +2020,19 @@ static NSMutableArray* pendingGlobalJS = nil;
     }];
 }
 
+- (void)setCustomSignals:(CDVInvokedUrlCommand*)command {
+    [self.commandDelegate runInBackground:^{
+        @try {
+            NSDictionary* signals = [command.arguments objectAtIndex:0];
+            [[FIRRemoteConfig remoteConfig] setCustomSignals:signals withCompletion:^(NSError * _Nullable error) {
+                [self handleEmptyResultWithPotentialError:error command:command];
+            }];
+        }@catch (NSException *exception) {
+            [self handlePluginExceptionWithContext:exception :command];
+        }
+    }];
+}
+
 - (void)getAll:(CDVInvokedUrlCommand*)command {
     [self.commandDelegate runInBackground:^{
         @try {

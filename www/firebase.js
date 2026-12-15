@@ -293,6 +293,11 @@ exports.addOnConfigUpdateListener = function (success, error) {
     exec(success, error, "FirebasePlugin", "addOnConfigUpdateListener", []);
 };
 
+// Remote Config 맞춤 신호(custom signals) 설정. 값은 문자열·숫자(null 이면 해당 신호 제거)
+exports.setCustomSignals = function (signals, success, error) {
+    exec(ensureBooleanFn(success), error, "FirebasePlugin", "setCustomSignals", [signals]);
+};
+
 exports.getValue = function (key, success, error) {
   exec(success, error, "FirebasePlugin", "getValue", [key]);
 };
