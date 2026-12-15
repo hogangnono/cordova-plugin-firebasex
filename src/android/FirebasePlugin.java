@@ -90,6 +90,7 @@ import com.google.firebase.messaging.FirebaseMessaging;
 import com.google.firebase.remoteconfig.ConfigUpdate;
 import com.google.firebase.remoteconfig.ConfigUpdateListener;
 import com.google.firebase.remoteconfig.ConfigUpdateListenerRegistration;
+import com.google.firebase.remoteconfig.CustomSignals;
 import com.google.firebase.remoteconfig.FirebaseRemoteConfig;
 import com.google.firebase.remoteconfig.FirebaseRemoteConfigException;
 import com.google.firebase.remoteconfig.FirebaseRemoteConfigInfo;
@@ -367,6 +368,9 @@ public class FirebasePlugin extends CordovaPlugin {
                     break;
                 case "resetRemoteConfig":
                     this.resetRemoteConfig(callbackContext);
+                    break;
+                case "setCustomSignals":
+                    this.setCustomSignals(callbackContext, args.getJSONObject(0));
                     break;
                 case "addOnConfigUpdateListener":
                     this.addOnConfigUpdateListener(callbackContext);
@@ -1249,6 +1253,33 @@ public class FirebasePlugin extends CordovaPlugin {
                         }
                     });
                     sendEmptyPluginResultAndKeepCallback(callbackContext);
+                } catch (Exception e) {
+                    handleExceptionWithContext(e, callbackContext);
+                }
+            }
+        });
+    }
+
+    private void setCustomSignals(final CallbackContext callbackContext, final JSONObject signals) {
+        cordova.getThreadPool().execute(new Runnable() {
+            public void run() {
+                try {
+                    CustomSignals.Builder builder = new CustomSignals.Builder();
+                    Iterator<String> keys = signals.keys();
+                    while (keys.hasNext()) {
+                        String key = keys.next();
+                        Object value = signals.get(key);
+                        if (value == JSONObject.NULL) {
+                            builder.put(key, (String) null);
+                        } else if (value instanceof Integer || value instanceof Long) {
+                            builder.put(key, ((Number) value).longValue());
+                        } else if (value instanceof Double) {
+                            builder.put(key, (Double) value);
+                        } else {
+                            builder.put(key, String.valueOf(value));
+                        }
+                    }
+                    handleTaskOutcome(FirebaseRemoteConfig.getInstance().setCustomSignals(builder.build()), callbackContext);
                 } catch (Exception e) {
                     handleExceptionWithContext(e, callbackContext);
                 }
