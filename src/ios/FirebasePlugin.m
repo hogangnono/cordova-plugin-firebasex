@@ -2005,7 +2005,8 @@ static NSMutableArray* pendingGlobalJS = nil;
     [self.commandDelegate runInBackground:^{
         @try {
             FIRRemoteConfig* remoteConfig = [FIRRemoteConfig remoteConfig];
-            [remoteConfig addOnConfigUpdateListener:^(FIRRemoteConfigUpdate * _Nullable configUpdate, NSError * _Nullable error) {
+            [self.configUpdateRegistration remove]; // 웹뷰 재로드 등으로 다시 호출돼도 리스너가 중복되지 않게 한다
+            self.configUpdateRegistration = [remoteConfig addOnConfigUpdateListener:^(FIRRemoteConfigUpdate * _Nullable configUpdate, NSError * _Nullable error) {
                 if (error != nil || configUpdate == nil) {
                     NSLog(@"Remote Config update listener error: %@", error.localizedDescription);
                     return;
