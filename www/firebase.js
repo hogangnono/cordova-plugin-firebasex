@@ -288,6 +288,11 @@ exports.resetRemoteConfig = function (success, error) {
     exec(ensureBooleanFn(success), error, "FirebasePlugin", "resetRemoteConfig", []);
 };
 
+// Remote Config 실시간 업데이트 수신. activate 하지 않고 업데이트된 키 배열만 전달한다.
+exports.addOnConfigUpdateListener = function (success, error) {
+    exec(success, error, "FirebasePlugin", "addOnConfigUpdateListener", []);
+};
+
 exports.getValue = function (key, success, error) {
   exec(success, error, "FirebasePlugin", "getValue", [key]);
 };

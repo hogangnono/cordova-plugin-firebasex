@@ -1999,6 +1999,26 @@ static NSMutableArray* pendingGlobalJS = nil;
     [self sendPluginErrorWithMessage:@"resetRemoteConfig is not currently available on iOS" :command];
 }
 
+// Remote Config 실시간 업데이트를 받아 업데이트된 키 배열을 JS 로 전달한다(keepCallback).
+// activate 는 하지 않으므로 다음 실행 때 앱이 직접 activate 해야 값이 적용된다.
+- (void)addOnConfigUpdateListener:(CDVInvokedUrlCommand*)command {
+    [self.commandDelegate runInBackground:^{
+        @try {
+            FIRRemoteConfig* remoteConfig = [FIRRemoteConfig remoteConfig];
+            [remoteConfig addOnConfigUpdateListener:^(FIRRemoteConfigUpdate * _Nullable configUpdate, NSError * _Nullable error) {
+                if (error != nil || configUpdate == nil) {
+                    NSLog(@"Remote Config update listener error: %@", error.localizedDescription);
+                    return;
+                }
+                [self sendPluginArrayResultAndKeepCallback:[configUpdate.updatedKeys allObjects] command:command callbackId:command.callbackId];
+            }];
+            [self sendPluginNoResultAndKeepCallback:command callbackId:command.callbackId];
+        }@catch (NSException *exception) {
+            [self handlePluginExceptionWithContext:exception :command];
+        }
+    }];
+}
+
 - (void)getAll:(CDVInvokedUrlCommand*)command {
     [self.commandDelegate runInBackground:^{
         @try {

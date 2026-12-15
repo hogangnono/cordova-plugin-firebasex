@@ -87,7 +87,10 @@ import com.google.firebase.functions.HttpsCallableResult;
 import com.google.firebase.installations.FirebaseInstallations;
 import com.google.firebase.installations.InstallationTokenResult;
 import com.google.firebase.messaging.FirebaseMessaging;
+import com.google.firebase.remoteconfig.ConfigUpdate;
+import com.google.firebase.remoteconfig.ConfigUpdateListener;
 import com.google.firebase.remoteconfig.FirebaseRemoteConfig;
+import com.google.firebase.remoteconfig.FirebaseRemoteConfigException;
 import com.google.firebase.remoteconfig.FirebaseRemoteConfigInfo;
 import com.google.firebase.remoteconfig.FirebaseRemoteConfigSettings;
 import com.google.firebase.remoteconfig.FirebaseRemoteConfigValue;
@@ -362,6 +365,9 @@ public class FirebasePlugin extends CordovaPlugin {
                     break;
                 case "resetRemoteConfig":
                     this.resetRemoteConfig(callbackContext);
+                    break;
+                case "addOnConfigUpdateListener":
+                    this.addOnConfigUpdateListener(callbackContext);
                     break;
                 case "getValue":
                     this.getValue(callbackContext, args.getString(0));
@@ -1207,6 +1213,37 @@ public class FirebasePlugin extends CordovaPlugin {
             public void run() {
                 try {
                     handleTaskOutcome(FirebaseRemoteConfig.getInstance().reset(), callbackContext);
+                } catch (Exception e) {
+                    handleExceptionWithContext(e, callbackContext);
+                }
+            }
+        });
+    }
+
+    /**
+     * Remote Config 실시간 업데이트를 받아 업데이트된 키 배열을 JS 로 전달한다(keepCallback).
+     * activate 는 하지 않으므로 다음 실행 때 앱이 직접 activate 해야 값이 적용된다.
+     */
+    private void addOnConfigUpdateListener(final CallbackContext callbackContext) {
+        cordova.getThreadPool().execute(new Runnable() {
+            public void run() {
+                try {
+                    FirebaseRemoteConfig.getInstance().addOnConfigUpdateListener(new ConfigUpdateListener() {
+                        @Override
+                        public void onUpdate(ConfigUpdate configUpdate) {
+                            try {
+                                sendPluginResultAndKeepCallback(new JSONArray(configUpdate.getUpdatedKeys()), callbackContext);
+                            } catch (Exception e) {
+                                handleExceptionWithoutContext(e);
+                            }
+                        }
+
+                        @Override
+                        public void onError(FirebaseRemoteConfigException error) {
+                            Log.w(TAG, "Remote Config update listener error: " + error.getMessage());
+                        }
+                    });
+                    sendEmptyPluginResultAndKeepCallback(callbackContext);
                 } catch (Exception e) {
                     handleExceptionWithContext(e, callbackContext);
                 }
