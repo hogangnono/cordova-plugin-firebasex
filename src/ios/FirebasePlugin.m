@@ -1999,6 +1999,40 @@ static NSMutableArray* pendingGlobalJS = nil;
     [self sendPluginErrorWithMessage:@"resetRemoteConfig is not currently available on iOS" :command];
 }
 
+// Remote Config 실시간 업데이트를 받아 업데이트된 키 배열을 JS 로 전달한다(keepCallback).
+// activate 는 하지 않으므로 다음 실행 때 앱이 직접 activate 해야 값이 적용된다.
+- (void)addOnConfigUpdateListener:(CDVInvokedUrlCommand*)command {
+    [self.commandDelegate runInBackground:^{
+        @try {
+            FIRRemoteConfig* remoteConfig = [FIRRemoteConfig remoteConfig];
+            [self.configUpdateRegistration remove]; // 웹뷰 재로드 등으로 다시 호출돼도 리스너가 중복되지 않게 한다
+            self.configUpdateRegistration = [remoteConfig addOnConfigUpdateListener:^(FIRRemoteConfigUpdate * _Nullable configUpdate, NSError * _Nullable error) {
+                if (error != nil || configUpdate == nil) {
+                    NSLog(@"Remote Config update listener error: %@", error.localizedDescription);
+                    return;
+                }
+                [self sendPluginArrayResultAndKeepCallback:[configUpdate.updatedKeys allObjects] command:command callbackId:command.callbackId];
+            }];
+            [self sendPluginNoResultAndKeepCallback:command callbackId:command.callbackId];
+        }@catch (NSException *exception) {
+            [self handlePluginExceptionWithContext:exception :command];
+        }
+    }];
+}
+
+- (void)setCustomSignals:(CDVInvokedUrlCommand*)command {
+    [self.commandDelegate runInBackground:^{
+        @try {
+            NSDictionary* signals = [command.arguments objectAtIndex:0];
+            [[FIRRemoteConfig remoteConfig] setCustomSignals:signals withCompletion:^(NSError * _Nullable error) {
+                [self handleEmptyResultWithPotentialError:error command:command];
+            }];
+        }@catch (NSException *exception) {
+            [self handlePluginExceptionWithContext:exception :command];
+        }
+    }];
+}
+
 - (void)getAll:(CDVInvokedUrlCommand*)command {
     [self.commandDelegate runInBackground:^{
         @try {

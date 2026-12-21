@@ -87,7 +87,12 @@ import com.google.firebase.functions.HttpsCallableResult;
 import com.google.firebase.installations.FirebaseInstallations;
 import com.google.firebase.installations.InstallationTokenResult;
 import com.google.firebase.messaging.FirebaseMessaging;
+import com.google.firebase.remoteconfig.ConfigUpdate;
+import com.google.firebase.remoteconfig.ConfigUpdateListener;
+import com.google.firebase.remoteconfig.ConfigUpdateListenerRegistration;
+import com.google.firebase.remoteconfig.CustomSignals;
 import com.google.firebase.remoteconfig.FirebaseRemoteConfig;
+import com.google.firebase.remoteconfig.FirebaseRemoteConfigException;
 import com.google.firebase.remoteconfig.FirebaseRemoteConfigInfo;
 import com.google.firebase.remoteconfig.FirebaseRemoteConfigSettings;
 import com.google.firebase.remoteconfig.FirebaseRemoteConfigValue;
@@ -152,6 +157,7 @@ public class FirebasePlugin extends CordovaPlugin {
     protected static Context applicationContext = null;
     private static Activity cordovaActivity = null;
     private static boolean pluginInitialized = false;
+    private static ConfigUpdateListenerRegistration configUpdateRegistration = null;
     private static ArrayList<String> pendingGlobalJS = null;
 
     protected static final String TAG = "FirebasePlugin";
@@ -362,6 +368,12 @@ public class FirebasePlugin extends CordovaPlugin {
                     break;
                 case "resetRemoteConfig":
                     this.resetRemoteConfig(callbackContext);
+                    break;
+                case "setCustomSignals":
+                    this.setCustomSignals(callbackContext, args.getJSONObject(0));
+                    break;
+                case "addOnConfigUpdateListener":
+                    this.addOnConfigUpdateListener(callbackContext);
                     break;
                 case "getValue":
                     this.getValue(callbackContext, args.getString(0));
@@ -1207,6 +1219,67 @@ public class FirebasePlugin extends CordovaPlugin {
             public void run() {
                 try {
                     handleTaskOutcome(FirebaseRemoteConfig.getInstance().reset(), callbackContext);
+                } catch (Exception e) {
+                    handleExceptionWithContext(e, callbackContext);
+                }
+            }
+        });
+    }
+
+    /**
+     * Remote Config 실시간 업데이트를 받아 업데이트된 키 배열을 JS 로 전달한다(keepCallback).
+     * activate 는 하지 않으므로 다음 실행 때 앱이 직접 activate 해야 값이 적용된다.
+     */
+    private void addOnConfigUpdateListener(final CallbackContext callbackContext) {
+        cordova.getThreadPool().execute(new Runnable() {
+            public void run() {
+                try {
+                    if (configUpdateRegistration != null) {
+                        configUpdateRegistration.remove(); // 웹뷰 재로드 등으로 다시 호출돼도 리스너가 중복되지 않게 한다
+                    }
+                    configUpdateRegistration = FirebaseRemoteConfig.getInstance().addOnConfigUpdateListener(new ConfigUpdateListener() {
+                        @Override
+                        public void onUpdate(ConfigUpdate configUpdate) {
+                            try {
+                                sendPluginResultAndKeepCallback(new JSONArray(configUpdate.getUpdatedKeys()), callbackContext);
+                            } catch (Exception e) {
+                                handleExceptionWithoutContext(e);
+                            }
+                        }
+
+                        @Override
+                        public void onError(FirebaseRemoteConfigException error) {
+                            Log.w(TAG, "Remote Config update listener error: " + error.getMessage());
+                        }
+                    });
+                    sendEmptyPluginResultAndKeepCallback(callbackContext);
+                } catch (Exception e) {
+                    handleExceptionWithContext(e, callbackContext);
+                }
+            }
+        });
+    }
+
+    private void setCustomSignals(final CallbackContext callbackContext, final JSONObject signals) {
+        cordova.getThreadPool().execute(new Runnable() {
+            public void run() {
+                try {
+                    CustomSignals.Builder builder = new CustomSignals.Builder();
+                    Iterator<String> keys = signals.keys();
+                    while (keys.hasNext()) {
+                        String key = keys.next();
+                        Object value = signals.get(key);
+                        if (value == JSONObject.NULL) {
+                            builder.put(key, (String) null);
+                        } else if (value instanceof Integer || value instanceof Long) {
+                            builder.put(key, ((Number) value).longValue());
+                        } else if (value instanceof Double) {
+                            builder.put(key, (Double) value);
+                        } else {
+                            builder.put(key, String.valueOf(value));
+                        }
+                    }
+                    handleTaskOutcome(FirebaseRemoteConfig.getInstance().setCustomSignals(builder.build()), callbackContext);
                 } catch (Exception e) {
                     handleExceptionWithContext(e, callbackContext);
                 }

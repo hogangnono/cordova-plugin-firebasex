@@ -2,6 +2,7 @@
 #import "AppDelegate.h"
 #import "FirebaseWrapper.h"
 @import FirebaseFirestore;
+@import FirebaseRemoteConfig;
 
 @interface FirebasePlugin : CDVPlugin
 
@@ -153,6 +154,7 @@
 
 @property (nonatomic, readonly) BOOL isFCMEnabled;
 
+@property (nonatomic, strong) FIRConfigUpdateListenerRegistration *configUpdateRegistration;
 @property (nonatomic, copy) NSString *notificationCallbackId;
 @property (nonatomic, copy) NSString *openSettingsCallbackId;
 @property (nonatomic, copy) NSString *tokenRefreshCallbackId;
